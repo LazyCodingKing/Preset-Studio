@@ -937,7 +937,20 @@ var AUTHORS_NOTE_PRESETS = [
   }
 ];
 var esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] || c);
-var uid = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+var uuidGenerator = null;
+function setUuidGenerator(fn) {
+  uuidGenerator = fn;
+}
+var uid = () => {
+  if (uuidGenerator) {
+    try {
+      const id = uuidGenerator();
+      if (id)
+        return id;
+    } catch (_) {}
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${Math.random().toString(36).slice(2, 10)}`;
+};
 function selectOptions(items, value, label) {
   return items.map((x) => `<option value="${esc(x.id)}" ${x.id === value ? "selected" : ""}>${esc(label(x))}</option>`).join("");
 }
@@ -4240,6 +4253,8 @@ function bindDragAndDropListeners(root, state, moveBlock, clearLongPress) {
 // src/frontend.ts
 function setup(ctx) {
   ctx.deferReady?.();
+  const hostUuid = ctx.uuid;
+  setUuidGenerator(typeof hostUuid?.v4 === "function" ? () => hostUuid.v4() : null);
   const tab = ctx.ui.registerDrawerTab({
     id: "studio",
     title: "Preset Studio",
@@ -7244,6 +7259,7 @@ ${ent.block.content || ""}`).join(`
     polish();
     style();
     ctx.dom.cleanup();
+    setUuidGenerator(null);
   };
 }
 export {

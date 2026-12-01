@@ -5,6 +5,7 @@ import {
   formatRunsAsText,
   esc,
   uid,
+  setUuidGenerator,
   selectOptions,
   freshDraft,
   computeDraftFingerprint,
@@ -55,6 +56,9 @@ import {
 
 export function setup(ctx: SpindleFrontendContext) {
   ctx.deferReady?.();
+
+  const hostUuid = (ctx as SpindleFrontendContext & { uuid?: { v4?: () => string; v7?: () => string } }).uuid;
+  setUuidGenerator(typeof hostUuid?.v4 === 'function' ? () => hostUuid.v4!() : null);
 
   const tab = ctx.ui.registerDrawerTab({
     id: 'studio',
@@ -3193,5 +3197,6 @@ export function setup(ctx: SpindleFrontendContext) {
     polish();
     style();
     ctx.dom.cleanup();
+    setUuidGenerator(null);
   };
 }

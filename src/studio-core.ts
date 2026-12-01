@@ -180,8 +180,21 @@ export const AUTHORS_NOTE_PRESETS = [
 export const esc = (x: unknown): string =>
   String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 
-export const uid = (): string =>
-  globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+let uuidGenerator: (() => string) | null = null;
+
+export function setUuidGenerator(fn: (() => string) | null): void {
+  uuidGenerator = fn;
+}
+
+export const uid = (): string => {
+  if (uuidGenerator) {
+    try {
+      const id = uuidGenerator();
+      if (id) return id;
+    } catch (_) {}
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${Math.random().toString(36).slice(2, 10)}`;
+};
 
 export function selectOptions<T extends { id: string }>(items: T[], value: string | undefined, label: (item: T) => string): string {
   return items.map((x) => `<option value="${esc(x.id)}" ${x.id === value ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
